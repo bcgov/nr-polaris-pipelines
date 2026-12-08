@@ -52,15 +52,7 @@ pipeline {
     parameters {
         choice(name: 'envLong', choices: [ENV_LONG], description: 'Environment of this Jenkins instance')
         string(name: 'githubRunId', defaultValue: '', description: 'External workflow run id used in trigger metadata')
-        choice(name: 'agentLabel', 
-               choices: [
-                   'Podman.AGENT_LABEL_APP',
-                   'Podman.AGENT_LABEL_WEB',
-                   'Podman.AGENT_LABEL_FREIGHT',
-                   'Podman.AGENT_LABEL_LOAD',
-                   'Podman.AGENT_LABEL_DMZ',
-               ],
-               description: 'Select which Jenkins node to run the smoke test on')
+        string(name: 'agentLabel', defaultValue: '', description: 'Select which Jenkins node to run the smoke test on')
     }
     options {
         // Fails the build if no agent is available, instead of leaving it queued.
