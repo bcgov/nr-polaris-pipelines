@@ -37,7 +37,6 @@ pipeline {
     }
     
     options {
-        timestamps
         buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '10'))
         timeout(time: 1, unit: 'HOURS')
     }
