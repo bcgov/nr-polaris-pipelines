@@ -1,0 +1,86 @@
+// Scheduler Job for Polaris Pipeline Smoke Test
+// Triggers smoke test on multiple agent labels per environment
+// Automatically detects environment and uses appropriate agent labels
+
+@Library('polaris@feat/addLabels')
+
+// Define agent labels per environment
+def getAgentLabelsForEnvironment(envLong) {
+    def agentsByEnv = [
+        'development': [
+            'podman',
+            'podman-payload'
+        ],
+        'test': [
+            'podman',
+            'podman-payload'
+        ],
+        'production': [
+            'podman',
+            'podman-freight',
+            'podman-load',
+            'podman-external',
+            'podman-nrcpod01'
+        ]
+    ]
+    return agentsByEnv[envLong] ?: ['any']  // Fallback to 'any' if environment not found
+}
+
+pipeline {
+    agent none
+    
+    // Trigger schedule: run daily at 2 AM on all agents for each environment
+    triggers {
+        cron('0 2 * * *')  // Daily at 2:00 AM UTC
+    }
+    
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '10'))
+    }
+    
+    parameters {
+        string(
+            name: 'githubRunId',
+            defaultValue: '',
+            description: 'External workflow run id used in trigger metadata'
+        )
+        string(
+            name: 'environment',
+            defaultValue: 'development',
+            description: 'Environment to test: development, test, or production'
+        )
+    }
+    
+    stages {
+        stage('Trigger Smoke Tests on All Agents') {
+            steps {
+                script {
+                    def environment = params.environment ?: 'development'
+                    def agentsToTest = getAgentLabelsForEnvironment(environment)
+                    
+                    echo "Testing environment: ${environment}"
+                    echo "Agent labels to test: ${agentsToTest}"
+                    
+                    agentsToTest.each { agentLabel ->
+                        echo "Scheduling smoke test on: ${agentLabel} (${environment})"
+                        
+                        // Trigger the actual smoke test job with specific agent
+                        build job: 'polaris-pipeline-smoke-test',
+                            parameters: [
+                                string(name: 'agentLabel', value: agentLabel),
+                                string(name: 'githubRunId', value: params.githubRunId ?: '')
+                            ],
+                            wait: false  // Don't wait for completion (run in parallel)
+                    }
+                }
+            }
+        }
+    }
+    
+    post {
+        always {
+            echo "Smoke test scheduler for ${params.environment} completed"
+        }
+    }
+}

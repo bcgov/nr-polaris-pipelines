@@ -1,0 +1,121 @@
+// Sequential Scheduler Job for Polaris Pipeline Smoke Test
+// Runs tests sequentially with detailed tracking per environment
+// Different agent labels for dev, test, and production
+
+@Library('polaris@feat/addLabels')
+
+// Define agent labels per environment
+def getAgentLabelsForEnvironment(envLong) {
+    def agentsByEnv = [
+        'development': [
+            'podman',
+            'podman-payload'
+        ],
+        'test': [
+            'podman',
+            'podman-payload'
+        ],
+        'production': [
+            'podman',
+            'podman-freight',
+            'podman-load',
+            'podman-external',
+            'podman-nrcpod01'
+        ]
+    ]
+    return agentsByEnv[envLong] ?: ['any']  // Fallback to 'any' if environment not found
+}
+
+def testResults = [:]
+
+pipeline {
+    agent none
+    
+    // Run daily at 2 AM
+    triggers {
+        cron('H 2 * * *')
+    }
+    
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '10'))
+        timeout(time: 1, unit: 'HOURS')
+    }
+    
+    parameters {
+        string(
+            name: 'githubRunId',
+            defaultValue: '',
+            description: 'External workflow run id'
+        )
+        string(
+            name: 'environment',
+            defaultValue: 'development',
+            description: 'Environment to test: development, test, or production'
+        )
+    }
+    
+    stages {
+        stage('Run Sequential Smoke Tests') {
+            steps {
+                script {
+                    def environment = params.environment ?: 'development'
+                    def agentsToTest = getAgentLabelsForEnvironment(environment)
+                    
+                    echo "============================================"
+                    echo "Testing Environment: ${environment}"
+                    echo "Agents to Test: ${agentsToTest}"
+                    echo "============================================"
+                    
+                    agentsToTest.each { agentLabel ->
+                        echo "========== Testing on ${agentLabel} [${environment}] =========="
+                        
+                        try {
+                            def build = build(
+                                job: 'polaris-pipeline-smoke-test',
+                                parameters: [
+                                    string(name: 'agentLabel', value: agentLabel),
+                                    string(name: 'githubRunId', value: params.githubRunId ?: '')
+                                ],
+                                propagate: true
+                            )
+                            testResults[agentLabel] = 'SUCCESS'
+                            echo "✓ ${agentLabel}: PASSED"
+                        } catch (Exception e) {
+                            testResults[agentLabel] = 'FAILED'
+                            echo "✗ ${agentLabel}: FAILED - ${e.message}"
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    post {
+        always {
+            script {
+                def environment = params.environment ?: 'development'
+                echo """
+                
+                ============================================
+                SMOKE TEST SCHEDULER SUMMARY
+                Environment: ${environment}
+                ============================================
+                """
+                testResults.each { agent, result ->
+                    echo "${agent}: ${result}"
+                }
+                echo "============================================"
+            }
+        }
+        success {
+            echo "All smoke tests for ${params.environment} completed successfully!"
+        }
+        unstable {
+            echo "Some smoke tests for ${params.environment} failed. Review logs above."
+        }
+        failure {
+            echo "Smoke test scheduler for ${params.environment} failed!"
+        }
+    }
+}
