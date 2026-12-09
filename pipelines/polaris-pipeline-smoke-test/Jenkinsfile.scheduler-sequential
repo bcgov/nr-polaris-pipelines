@@ -2,7 +2,7 @@
 // Runs tests sequentially with detailed tracking per environment
 // Different agent labels for dev, test, and production
 
-@Library('polaris@feat/addLabels')
+@Library('polaris@2.2.0')
 
 // Define agent labels per environment
 def getAgentLabelsForEnvironment(envLong) {
