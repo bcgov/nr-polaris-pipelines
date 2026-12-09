@@ -1,7 +1,3 @@
-// Sequential Scheduler Job for Polaris Pipeline Smoke Test
-// Runs tests sequentially with detailed tracking per environment
-// Different agent labels for dev, test, and production
-
 @Library('polaris@v2.2.0')
 
 // Define agent labels per environment
@@ -28,6 +24,12 @@ def getAgentLabelsForEnvironment(envLong) {
 
 def testResults = [:]
 
+// Auto-detect environment from Jenkins instance (same as main Jenkinsfile)
+final String ENV_LONG = env.POLARIS_ENVIRONMENT
+if (!(ENV_LONG in ['development', 'test', 'production'])) {
+    error('POLARIS_ENVIRONMENT must be configured on this Jenkins instance as development, test or production.')
+}
+
 pipeline {
     agent none
     
@@ -49,7 +51,7 @@ pipeline {
         )
         string(
             name: 'environment',
-            defaultValue: 'development',
+            defaultValue: ENV_LONG,
             description: 'Environment to test: development, test, or production'
         )
     }
