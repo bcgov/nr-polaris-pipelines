@@ -58,25 +58,25 @@ Agent labels are automatically determined by environment. Configure them in the 
 **Development Environment:**
 ```groovy
 'development': [
-    'dev-agent-1',
-    'dev-agent-2'
+    'podman',
+    'podman-payload'
 ]
 ```
 
 **Test Environment:**
 ```groovy
 'test': [
-    'test-agent-1',
-    'test-agent-2'
+    'podman',
+    'podman-payload'
 ]
 ```
 
 **Production Environment:**
 ```groovy
 'production': [
-    'prod-agent-1',
-    'prod-agent-2',
-    'prod-agent-3'
+    'podman',
+    'podman-freight',
+    'podman-external'
 ]
 ```
 
@@ -170,17 +170,17 @@ Edit the scheduler file:
 def getAgentLabelsForEnvironment(envLong) {
     def agentsByEnv = [
         'development': [
-            'your-dev-agent-1',      // ← Change these
-            'your-dev-agent-2'       // ← Change these
+            'podman',
+            'podman-payload'
         ],
         'test': [
-            'your-test-agent-1',     // ← Change these
-            'your-test-agent-2'      // ← Change these
+            'podman',
+            'podman-payload'
         ],
         'production': [
-            'your-prod-agent-1',     // ← Change these
-            'your-prod-agent-2',     // ← Change these
-            'your-prod-agent-3'      // ← Change these
+            'podman',
+            'podman-freight',
+            'podman-external'
         ]
     ]
     return agentsByEnv[envLong] ?: ['any']
