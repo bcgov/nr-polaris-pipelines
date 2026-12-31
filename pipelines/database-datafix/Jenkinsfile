@@ -31,7 +31,7 @@ pipeline {
         NOTIFICATION_RECIPIENTS = "${params.notificationRecipients}"
         EVENT_PROVIDER = "${params.eventProvider}"
         PODMAN_REGISTRY = "docker.io"
-        CONTAINER_IMAGE_CONSUL_TEMPLATE = "hashicorp/consul-template"
+        CONTAINER_IMAGE_CONSUL_TEMPLATE = "hashicorp/consul-template:0.41.3"
         CONTAINER_IMAGE_LIQUBASE = "liquibase/liquibase:4.33.0"
         PODMAN_USER = "wwwadm"
         NR_BROKER_TOKEN = credentials("nr-${params.serviceProject}-broker-jwt")
